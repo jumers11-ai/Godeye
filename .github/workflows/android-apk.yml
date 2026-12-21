@@ -48,13 +48,18 @@ jobs:
           java-version: '21'
 
       # ubuntu-latest runners ship with an Android SDK preinstalled at
-      # ANDROID_HOME; the android-actions/setup-android action tries to also
-      # install the long-removed "tools" package and fails, so we skip it and
-      # just make sure the platform/build-tools this project needs are there.
+      # ANDROID_HOME, but its cmdline-tools/sdkmanager aren't on PATH by
+      # default; the android-actions/setup-android action tries to also
+      # install the long-removed "tools" package and fails, so we skip it,
+      # find sdkmanager ourselves and make sure the platform/build-tools
+      # this project needs are installed.
       - name: Install required SDK platform & build-tools
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          SDKMANAGER="$(find "$ANDROID_HOME" -maxdepth 4 -type f -name sdkmanager | sort -V | tail -1)"
+          echo "Using sdkmanager at: $SDKMANAGER"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Make gradlew executable
         run: chmod +x android/gradlew
