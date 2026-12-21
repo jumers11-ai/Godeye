@@ -17,7 +17,7 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -74,3 +74,22 @@ jobs:
           name: gods-eye-view-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      # Build artifacts live on Azure blob storage behind a short-lived
+      # redirect that some sandboxed tools/network policies can't follow, so
+      # also publish the APK as a plain GitHub Release asset, which is easy
+      # to fetch with a normal HTTPS GET.
+      - name: Publish APK as a GitHub Release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="android-apk-latest"
+          cp android/app/build/outputs/apk/debug/app-debug.apk gods-eye-view-debug.apk
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" gods-eye-view-debug.apk --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" gods-eye-view-debug.apk \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "God's Eye View - Android debug APK" \
+              --notes "Unsigned debug APK, auto-built from the latest main branch by .github/workflows/android-apk.yml. Install with unknown sources allowed; for testing/sideloading only."
+          fi
