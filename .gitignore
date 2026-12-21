@@ -29,3 +29,18 @@ changelog.d/.assembling/
 
 # Fork-only package boundary additions (npm run check:boundaries -- --local).
 scripts/package-boundaries.local.json
+
+# Android (Capacitor) build outputs and local SDK/signing config - the web
+# build is bundled into android/app/src/main/assets/public by `cap sync`,
+# which the Android build workflow runs fresh, so the copy isn't tracked.
+android/app/src/main/assets/public/
+android/app/build/
+android/build/
+android/.gradle/
+android/captures/
+android/local.properties
+android/*.iml
+android/.idea/
+*.keystore
+*.jks
+
